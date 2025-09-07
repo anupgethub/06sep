@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Price Comparison</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #f8f9fa;
+            --accent-color: #28a745;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .main-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            margin: 20px auto;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), #357abd);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+        
+        .search-section {
+            padding: 2rem;
+            background: var(--secondary-color);
+        }
+        
+        .search-box {
+            position: relative;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .search-input {
+            border-radius: 50px;
+            padding: 15px 60px 15px 25px;
+            border: 2px solid #e9ecef;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .search-input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.2rem rgba(74, 144, 226, 0.25);
+        }
+        
+        .search-btn {
+            position: absolute;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            background: var(--primary-color);
+            border: none;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .search-btn:hover {
+            background: #357abd;
+            transform: translateY(-50%) scale(1.05);
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .results-section {
+            padding: 2rem;
+        }
+        
+        .product-card {
+            border: 1px solid #e9ecef;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        
+        .product-card.selected {
+            border-color: var(--accent-color);
+            background: rgba(40, 167, 69, 0.05);
+        }
+        
+        .product-image {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-right: 1rem;
+        }
+        
+        .product-info {
+            flex: 1;
+        }
+        
+        .product-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+        
+        .product-price {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+        
+        .original-price {
+            text-decoration: line-through;
+            color: #6c757d;
+            font-size: 1rem;
+        }
+        
+        .discount-badge {
+            background: var(--danger-color);
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            margin-left: 0.5rem;
+        }
+        
+        .rating {
+            color: var(--warning-color);
+            margin-bottom: 0.5rem;
+        }
+        
+        .seller-badge {
+            background: var(--primary-color);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .compare-section {
+            background: var(--secondary-color);
+            padding: 2rem;
+            border-top: 1px solid #e9ecef;
+        }
+        
+        .compare-btn {
+            background: var(--accent-color);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            color: white;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .compare-btn:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+        
+        .compare-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .comparison-results {
+            padding: 2rem;
+        }
+        
+        .chart-container {
+            margin: 2rem 0;
+            padding: 1rem;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .recommendation-card {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border-left: 5px solid var(--accent-color);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+        
+        .navbar {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+        }
+        
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 1rem;
+            border-radius: 10px;
+            margin: 1rem 0;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 1rem;
+            border-radius: 10px;
+            margin: 1rem 0;
+            border: 1px solid #c3e6cb;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/">
+                <i class="fas fa-search-dollar me-2"></i>
+                PriceCompare Pro
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/history">
+                    <i class="fas fa-history me-1"></i>
+                    Search History
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="main-container">
+            <div class="header">
+                <h1 class="display-4 fw-bold mb-3">
+                    <i class="fas fa-balance-scale me-3"></i>
+                    Product Price Comparison
+                </h1>
+                <p class="lead mb-0">Find the best deals across multiple sellers</p>
+            </div>
+
+            <div class="search-section">
+                <div class="search-box">
+                    <input type="text" id="productSearch" class="form-control search-input" 
+                           placeholder="Enter product name (e.g., iPhone 15, Samsung TV, Nike shoes...)" 
+                           autocomplete="off">
+                    <button class="btn search-btn" onclick="searchProducts()">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+                
+                <div class="text-center mt-3">
+                    <small class="text-muted">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Search across Flipkart, Amazon India, Myntra, Snapdeal, Paytm Mall, JioMart, BigBasket, and Grofers
+                    </small>
+                </div>
+            </div>
+
+            <div class="loading" id="loadingSection">
+                <div class="spinner"></div>
+                <p class="text-muted">Searching for products across multiple sellers...</p>
+            </div>
+
+            <div class="results-section" id="resultsSection" style="display: none;">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h3 class="mb-0">
+                        <i class="fas fa-list me-2"></i>
+                        Search Results
+                    </h3>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-outline-primary btn-sm" onclick="selectAll()">
+                            <i class="fas fa-check-double me-1"></i>
+                            Select All
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="clearSelection()">
+                            <i class="fas fa-times me-1"></i>
+                            Clear
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="productsContainer"></div>
+            </div>
+
+            <div class="compare-section" id="compareSection" style="display: none;">
+                <div class="text-center">
+                    <button class="btn compare-btn btn-lg" onclick="compareProducts()" id="compareBtn">
+                        <i class="fas fa-chart-bar me-2"></i>
+                        Compare Selected Products (<span id="selectedCount">0</span>)
+                    </button>
+                </div>
+            </div>
+
+            <div class="comparison-results" id="comparisonResults" style="display: none;">
+                <div class="text-center mb-4">
+                    <h3 class="fw-bold">
+                        <i class="fas fa-chart-line me-2"></i>
+                        Comparison Results
+                    </h3>
+                </div>
+                
+                <div id="comparisonContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let searchResults = [];
+        let selectedProducts = [];
+
+        // Search for products
+        async function searchProducts() {
+            const productName = document.getElementById('productSearch').value.trim();
+            
+            if (!productName) {
+                showMessage('Please enter a product name to search', 'error');
+                return;
+            }
+
+            showLoading(true);
+            hideMessage();
+
+            try {
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ product_name: productName })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    searchResults = data.products;
+                    displayProducts(searchResults);
+                    showMessage(`Found ${searchResults.length} products across ${getUniqueSellers(searchResults).length} sellers`, 'success');
+                } else {
+                    showMessage(data.error || 'Search failed', 'error');
+                }
+            } catch (error) {
+                showMessage('Network error. Please try again.', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Display products in cards
+        function displayProducts(products) {
+            const container = document.getElementById('productsContainer');
+            container.innerHTML = '';
+
+            if (products.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-5">
+                        <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                        <h4 class="text-muted">No products found</h4>
+                        <p class="text-muted">Try a different search term</p>
+                    </div>
+                `;
+                return;
+            }
+
+            products.forEach(product => {
+                const card = createProductCard(product);
+                container.appendChild(card);
+            });
+
+            document.getElementById('resultsSection').style.display = 'block';
+            document.getElementById('compareSection').style.display = 'block';
+            updateSelectedCount();
+        }
+
+        // Create product card
+        function createProductCard(product) {
+            const card = document.createElement('div');
+            card.className = 'product-card';
+            card.onclick = () => toggleProductSelection(product);
+
+            const discountBadge = product.is_on_sale && product.discount_percent ? 
+                `<span class="discount-badge">-${product.discount_percent}%</span>` : '';
+
+            const originalPrice = product.original_price && product.original_price > product.price ? 
+                `<div class="original-price">$${product.original_price}</div>` : '';
+
+            card.innerHTML = `
+                <div class="d-flex align-items-start">
+                    <img src="${product.image_url}" alt="${product.name}" class="product-image">
+                    <div class="product-info">
+                        <div class="product-title">${product.name}</div>
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="product-price">$${product.price}</div>
+                            ${discountBadge}
+                        </div>
+                        ${originalPrice}
+                        <div class="rating mb-2">
+                            ${'★'.repeat(Math.floor(product.rating))}${'☆'.repeat(5 - Math.floor(product.rating))}
+                            <span class="text-muted ms-1">(${product.rating})</span>
+                            <span class="text-muted ms-2">${product.reviews_count} reviews</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="seller-badge">${product.seller}</span>
+                            <small class="text-muted">${product.availability}</small>
+                        </div>
+                        <div class="mt-2">
+                            <small class="text-muted">${product.shipping}</small>
+                        </div>
+                    </div>
+                    <div class="ms-3">
+                        <i class="fas fa-check-circle text-success" style="display: none;"></i>
+                    </div>
+                </div>
+            `;
+
+            return card;
+        }
+
+        // Toggle product selection
+        function toggleProductSelection(product) {
+            const index = selectedProducts.findIndex(p => p.id === product.id);
+            
+            if (index === -1) {
+                selectedProducts.push(product);
+            } else {
+                selectedProducts.splice(index, 1);
+            }
+
+            updateProductCards();
+            updateSelectedCount();
+        }
+
+        // Update product cards visual state
+        function updateProductCards() {
+            const cards = document.querySelectorAll('.product-card');
+            cards.forEach((card, index) => {
+                const product = searchResults[index];
+                const isSelected = selectedProducts.some(p => p.id === product.id);
+                
+                card.classList.toggle('selected', isSelected);
+                const checkIcon = card.querySelector('.fa-check-circle');
+                checkIcon.style.display = isSelected ? 'block' : 'none';
+            });
+        }
+
+        // Select all products
+        function selectAll() {
+            selectedProducts = [...searchResults];
+            updateProductCards();
+            updateSelectedCount();
+        }
+
+        // Clear selection
+        function clearSelection() {
+            selectedProducts = [];
+            updateProductCards();
+            updateSelectedCount();
+        }
+
+        // Update selected count
+        function updateSelectedCount() {
+            document.getElementById('selectedCount').textContent = selectedProducts.length;
+            document.getElementById('compareBtn').disabled = selectedProducts.length < 2;
+        }
+
+        // Compare selected products
+        async function compareProducts() {
+            if (selectedProducts.length < 2) {
+                showMessage('Please select at least 2 products to compare', 'error');
+                return;
+            }
+
+            showLoading(true);
+
+            try {
+                const response = await fetch('/compare', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ selected_products: selectedProducts })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayComparison(data.comparison);
+                } else {
+                    showMessage(data.error || 'Comparison failed', 'error');
+                }
+            } catch (error) {
+                showMessage('Network error. Please try again.', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Display comparison results
+        function displayComparison(comparison) {
+            const container = document.getElementById('comparisonContent');
+            
+            // Summary statistics
+            const summary = comparison.summary;
+            container.innerHTML = `
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value">${summary.total_products}</div>
+                        <div class="stat-label">Products</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">$${summary.price_range.min.toFixed(2)}</div>
+                        <div class="stat-label">Lowest Price</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">$${summary.price_range.avg.toFixed(2)}</div>
+                        <div class="stat-label">Average Price</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${summary.sellers_count}</div>
+                        <div class="stat-label">Sellers</div>
+                    </div>
+                </div>
+
+                <div class="recommendations-section mb-4">
+                    <h4 class="fw-bold mb-3">
+                        <i class="fas fa-lightbulb me-2"></i>
+                        Recommendations
+                    </h4>
+                    ${comparison.recommendations.map(rec => `
+                        <div class="recommendation-card">
+                            <h5 class="fw-bold text-primary">${rec.title}</h5>
+                            <p class="mb-2">${rec.reason}</p>
+                            <div class="d-flex align-items-center">
+                                <img src="${rec.product.image_url}" alt="${rec.product.name}" 
+                                     style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px; margin-right: 1rem;">
+                                <div>
+                                    <div class="fw-bold">${rec.product.name}</div>
+                                    <div class="text-success fw-bold">$${rec.product.price}</div>
+                                    <small class="text-muted">${rec.product.seller}</small>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="charts-section">
+                    <h4 class="fw-bold mb-3">
+                        <i class="fas fa-chart-bar me-2"></i>
+                        Analysis Charts
+                    </h4>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="chart-container">
+                                <div id="priceChart"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="chart-container">
+                                <div id="scatterChart"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="chart-container">
+                                <div id="sellerChart"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Render charts
+            if (comparison.charts) {
+                if (comparison.charts.price_distribution) {
+                    const priceData = JSON.parse(comparison.charts.price_distribution);
+                    Plotly.newPlot('priceChart', priceData.data, priceData.layout);
+                }
+                
+                if (comparison.charts.price_vs_rating) {
+                    const scatterData = JSON.parse(comparison.charts.price_vs_rating);
+                    Plotly.newPlot('scatterChart', scatterData.data, scatterData.layout);
+                }
+                
+                if (comparison.charts.seller_comparison) {
+                    const sellerData = JSON.parse(comparison.charts.seller_comparison);
+                    Plotly.newPlot('sellerChart', sellerData.data, sellerData.layout);
+                }
+            }
+
+            document.getElementById('comparisonResults').style.display = 'block';
+            document.getElementById('comparisonResults').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Utility functions
+        function getUniqueSellers(products) {
+            return [...new Set(products.map(p => p.seller))];
+        }
+
+        function showLoading(show) {
+            document.getElementById('loadingSection').style.display = show ? 'block' : 'none';
+        }
+
+        function showMessage(message, type) {
+            hideMessage();
+            const messageDiv = document.createElement('div');
+            messageDiv.className = type === 'error' ? 'error-message' : 'success-message';
+            messageDiv.innerHTML = `
+                <i class="fas fa-${type === 'error' ? 'exclamation-triangle' : 'check-circle'} me-2"></i>
+                ${message}
+            `;
+            
+            const searchSection = document.querySelector('.search-section');
+            searchSection.appendChild(messageDiv);
+        }
+
+        function hideMessage() {
+            const messages = document.querySelectorAll('.error-message, .success-message');
+            messages.forEach(msg => msg.remove());
+        }
+
+        // Event listeners
+        document.getElementById('productSearch').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchProducts();
+            }
+        });
+
+        // Auto-focus search input
+        document.getElementById('productSearch').focus();
+    </script>
+</body>
+</html>
